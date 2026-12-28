@@ -278,7 +278,7 @@ td.acts{text-align:right}
     <button data-page="masters">Masters</button>
     <button data-page="log">Master log</button>
   </nav>
-  <div class="rail-foot">Prithvi Realcon</div>
+  <div class="rail-foot">Keys 1–7 switch pages</div>
 </aside>
 <main>
   <div class="strip">
@@ -337,7 +337,7 @@ td.acts{text-align:right}
           <button class="btn" type="button" id="importMappingsBtn">Upload Excel</button>
           <input type="file" id="importMappingsFile" accept=".xlsx,.xls,.csv" class="hide">
         </div>
-        <p class="hint" style="margin:8px 0 0">Excel columns: AC, Vehicle, Driver. Optional: Phone, License, Vehicle Type, Active.</p>
+        <p class="hint" style="margin:8px 0 0">Excel columns: AC, Vehicle, Driver. Optional: Vehicle Type, Active.</p>
         <div class="muted" id="mappingImportStatus" aria-live="polite" style="font-size:12px;margin-top:5px"></div>
         <div class="table-wrap" style="margin-top:16px" id="mappingTable"></div>
       </div>
@@ -995,7 +995,7 @@ $('#generateTrips').onclick=async()=>{
     const added=[];
     /* new AC / vehicle / driver -> Masters */
     const known=new Set(data.database.map(r=>low(r.ac_name)+'|'+low(r.vehicle_no)));
-    for(const l of lines){const k=low(ac)+'|'+low(l.vehicle);if(!known.has(k)){await createRow('database',{ac_name:ac,vehicle_no:l.vehicle,driver_name:l.driver,driver_phone:'',driver_license:'',vehicle_type:'',active:'Yes'});known.add(k);added.push(l.vehicle)}}
+    for(const l of lines){const k=low(ac)+'|'+low(l.vehicle);if(!known.has(k)){await createRow('database',{ac_name:ac,vehicle_no:l.vehicle,driver_name:l.driver,vehicle_type:'',active:'Yes'});known.add(k);added.push(l.vehicle)}}
     /* new places -> Masters (From / To / Both) */
     const want=new Map();
     const need=(p,role)=>{const k=low(p);if(!want.has(k))want.set(k,{place:p,roles:new Set()});want.get(k).roles.add(role)};
@@ -1077,7 +1077,7 @@ $('#mapACbox').innerHTML=comboHTML('AC','Choose AC');$('#mapACbox').dataset.fixe
 function renderMasters(){
   setHTML($('#acList'),acNames().map(n=>`<option>${esc(n)}</option>`).join(''));
   cbFill($('#mapACbox'),acNames());
-  setHTML($('#mappingTable'),tableHTML([['AC','ac_name'],['Vehicle','vehicle_no'],['Driver','driver_name'],['Phone','driver_phone'],['Active','active']],data.database,r=>ib('trash','Delete',`removeRow('database','${r.$id}')`,'del')));
+  setHTML($('#mappingTable'),tableHTML([['AC','ac_name'],['Vehicle','vehicle_no'],['Driver','driver_name'],['Vehicle Type','vehicle_type'],['Active','active']],data.database,r=>ib('trash','Delete',`removeRow('database','${r.$id}')`,'del')));
   setHTML($('#destinationTable'),tableHTML([['Place','place'],['Use as','type']],data.destination,r=>ib('trash','Delete',`removeRow('destination','${r.$id}')`,'del')));
   
 }
@@ -1091,7 +1091,7 @@ $('#addMapping').onclick=async()=>{
   if(!ac)return toast('Choose an AC from the list');
   if(!ac||!v||!d)return toast('Fill in all three fields');
   if(data.database.some(r=>r.ac_name===ac&&r.vehicle_no===v))return toast('This vehicle is already in this AC');
-  try{await createRow('database',{ac_name:ac,vehicle_no:v,driver_name:d,driver_phone:'',driver_license:'',vehicle_type:'',active:'Yes'});$('#mapVehicle').value='';$('#mapDriver').value='';toast('Mapping added');refresh()}catch(e){toast(e.message)}
+  try{await createRow('database',{ac_name:ac,vehicle_no:v,driver_name:d,vehicle_type:'',active:'Yes'});$('#mapVehicle').value='';$('#mapDriver').value='';toast('Mapping added');refresh()}catch(e){toast(e.message)}
 };
 $('#addDestination').onclick=async()=>{
   const place=$('#destinationPlace').value.trim();
@@ -1140,8 +1140,6 @@ async function importMasterExcel(kind,file){
         if(!ac&&!vehicle&&!driver){skipped++;continue;}
         if(!ac||!vehicle||!driver){errors.push(`Row ${line}: AC, Vehicle and Driver are required.`);continue;}
         const payload={ac_name:ac,vehicle_no:vehicle,driver_name:driver,
-          driver_phone:excelValue(r,['Phone','Driver Phone','Mobile']),
-          driver_license:excelValue(r,['License','Driving License','DL']),
           vehicle_type:excelValue(r,['Vehicle Type','Type']),
           active:excelValue(r,['Active','Status'])||'Yes'};
         const existing=data.database.find(x=>String(x.ac_name||'').trim().toLowerCase()===ac.toLowerCase()&&String(x.vehicle_no||'').trim().toLowerCase()===vehicle.toLowerCase());
